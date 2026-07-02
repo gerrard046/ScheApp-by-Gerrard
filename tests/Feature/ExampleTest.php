@@ -2,17 +2,26 @@
 
 namespace Tests\Feature;
 
-// use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class ExampleTest extends TestCase
 {
     /**
-     * A basic test example.
+     * Halaman depan sengaja redirect ke daftar jadwal (lihat routes/web.php).
      */
-    public function test_the_application_returns_a_successful_response(): void
+    public function test_the_root_redirects_to_schedules(): void
     {
         $response = $this->get('/');
+
+        $response->assertRedirect('/schedules');
+    }
+
+    /**
+     * Halaman login harus bisa diakses tamu.
+     */
+    public function test_the_login_page_returns_a_successful_response(): void
+    {
+        $response = $this->get('/login');
 
         $response->assertStatus(200);
     }

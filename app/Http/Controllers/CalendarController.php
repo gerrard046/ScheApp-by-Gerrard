@@ -53,6 +53,31 @@ class CalendarController extends Controller
     }
 
     /**
+     * Daftar event milik user login sebagai JSON.
+     * Dipakai tes otomatis & siap dipakai client lain (mis. mobile).
+     */
+    public function events(Request $request)
+    {
+        $user = $request->user();
+
+        $query = Schedule::query();
+        if ($user->role !== 'admin') {
+            $query->where(function ($q) use ($user) {
+                $q->where('user_id', $user->id)
+                  ->orWhereHas('group', function ($g) use ($user) {
+                      $g->whereHas('members', function ($m) use ($user) {
+                          $m->where('users.id', $user->id);
+                      });
+                  });
+            });
+        }
+
+        return response()->json(
+            $query->get()->map(fn ($s) => $this->toEvent($s))->values()
+        );
+    }
+
+    /**
      * Buat event baru dari modal kalender.
      * Kolom `date` & `time` ikut diisi agar fitur lama (XP/streak yang
      * menghitung dari date+time) tetap berfungsi normal.

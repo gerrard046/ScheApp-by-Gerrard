@@ -35,6 +35,7 @@ Route::middleware(['auth'])->group(function () {
 
     // --- Kalender Arctic Breeze (Bulan/Minggu/Hari) ---
     Route::get('/calendar', [CalendarController::class, 'index']);
+    Route::get('/calendar/events', [CalendarController::class, 'events']);
     Route::post('/calendar/events', [CalendarController::class, 'store']);
     Route::put('/calendar/events/{id}', [CalendarController::class, 'update']);
     Route::delete('/calendar/events/{id}', [CalendarController::class, 'destroy']);
