@@ -62,9 +62,14 @@ class SecurityHeaders
             $response->headers->set('Pragma', 'no-cache');
         }
 
-        // Hapus header yang membocorkan info server
+        // Hapus header yang membocorkan info server.
+        // header_remove() perlu dipanggil juga karena PHP menambang
+        // X-Powered-By di level SAPI (expose_php=On) — di luar header bag Symfony.
         $response->headers->remove('X-Powered-By');
         $response->headers->remove('Server');
+        if (! headers_sent()) {
+            @header_remove('X-Powered-By');
+        }
 
         return $response;
     }

@@ -19,10 +19,11 @@ use App\Http\Controllers\WalletController;
 use App\Http\Middleware\IsAdmin;
 
 // Rute Authentication
+// OWASP A07 — throttle mencegah brute force login/registrasi (max 6/menit per IP).
 Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login')->middleware('guest');
-Route::post('/login', [AuthController::class, 'login'])->middleware('guest');
+Route::post('/login', [AuthController::class, 'login'])->middleware(['guest', 'throttle:6,1']);
 Route::get('/register', [AuthController::class, 'showRegisterForm'])->name('register')->middleware('guest');
-Route::post('/register', [AuthController::class, 'register'])->middleware('guest');
+Route::post('/register', [AuthController::class, 'register'])->middleware(['guest', 'throttle:6,1']);
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
 
 // Semua rute schedule butuh login (middleware auth)

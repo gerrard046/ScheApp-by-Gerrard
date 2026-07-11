@@ -1,0 +1,218 @@
+# ============================================================
+# Semgrep — SAST rules keamanan untuk Laravel (ScheApp)
+# Self-contained (offline): tidak perlu registry semgrep.dev.
+#
+# Jalankan:  composer sast:semgrep
+#   atau:    semgrep --config .semgrep/ --disable-version-check --metrics=off
+#
+# Kategori mengikuti OWASP Top 10.
+# ============================================================
+rules:
+
+  # ---------- A03:2021 Injection — SQL ----------
+  - id: laravel-sql-injection-raw
+    languages: [php]
+    severity: ERROR
+    message: >
+      Potensi SQL Injection: DB::raw()/whereRaw()/orderByRaw() dipanggil dengan
+      string yang menyertakan variabel. Gunakan parameter binding (tanda tanya /
+      :named) alih-alih menyambung string.
+    metadata:
+      owasp: "A03:2021 Injection"
+      cwe: "CWE-89: SQL Injection"
+    patterns:
+      - pattern-either:
+          - pattern: DB::raw("...$...")
+          - pattern: DB::raw(concat(...))
+          - pattern: $Q->whereRaw("...$...")
+          - pattern: $Q->orderByRaw("...$...")
+          - pattern: $Q->havingRaw("...$...")
+          - pattern: DB::select("...$...")
+          - pattern: DB::statement("...$...")
+
+  # ---------- A03:2021 Injection — Command ----------
+  - id: laravel-command-injection
+    languages: [php]
+    severity: ERROR
+    message: >
+      Potensi Command Injection: fungsi eksekusi shell menerima input variabel.
+      Hindari; kalau wajib, gunakan escapeshellarg() dan whitelist.
+    metadata:
+      owasp: "A03:2021 Injection"
+      cwe: "CWE-78: OS Command Injection"
+    patterns:
+      - pattern-either:
+          - pattern: exec($X, ...)
+          - pattern: shell_exec($X)
+          - pattern: system($X, ...)
+          - pattern: passthru($X, ...)
+          - pattern: proc_open($X, ...)
+          - pattern: popen($X, ...)
+      - metavariable-pattern:
+          metavariable: $X
+          patterns:
+            - pattern-not: '"..."'
+
+  # ---------- A03:2021 Injection — Code eval ----------
+  - id: laravel-eval-usage
+    languages: [php]
+    severity: ERROR
+    message: "Penggunaan eval() sangat berbahaya (RCE). Hapus / ganti pendekatan."
+    metadata:
+      owasp: "A03:2021 Injection"
+      cwe: "CWE-95: Eval Injection"
+    pattern: eval(...)
+
+  # ---------- A08:2021 Insecure Deserialization ----------
+  - id: laravel-unserialize-user-input
+    languages: [php]
+    severity: ERROR
+    message: >
+      unserialize() pada input yang mungkin berasal dari user → object injection.
+      Gunakan json_decode() untuk data tak-tepercaya.
+    metadata:
+      owasp: "A08:2021 Software and Data Integrity Failures"
+      cwe: "CWE-502: Deserialization of Untrusted Data"
+    patterns:
+      - pattern-either:
+          - pattern: unserialize($request->...)
+          - pattern: unserialize(request(...))
+          - pattern: unserialize($_GET[...])
+          - pattern: unserialize($_POST[...])
+          - pattern: unserialize($_COOKIE[...])
+
+  # ---------- A01:2021 Broken Access Control — Mass Assignment ----------
+  - id: laravel-mass-assignment-request-all
+    languages: [php]
+    severity: WARNING
+    message: >
+      Mass assignment berisiko: Model diisi dengan $request->all()/input().
+      Pastikan $fillable ketat & tidak memuat kolom sensitif (role, is_admin,
+      user_id). Lebih aman: kirim field eksplisit atau $request->validated().
+    metadata:
+      owasp: "A01:2021 Broken Access Control"
+      cwe: "CWE-915: Mass Assignment"
+    patterns:
+      - pattern-either:
+          - pattern: $M::create($request->all())
+          - pattern: $M::create(request()->all())
+          - pattern: $OBJ->update($request->all())
+          - pattern: $OBJ->fill($request->all())
+          - pattern: $OBJ->forceFill($request->all())
+          - pattern: $M::create($request->input())
+
+  # ---------- A02:2021 Cryptographic Failures — weak hash ----------
+  - id: laravel-weak-hash
+    languages: [php]
+    severity: WARNING
+    message: >
+      md5()/sha1() lemah untuk keamanan (password/token). Gunakan Hash::make()
+      (bcrypt/argon2) untuk password, hash_hmac('sha256',...) untuk integritas.
+    metadata:
+      owasp: "A02:2021 Cryptographic Failures"
+      cwe: "CWE-327: Use of a Broken Cryptographic Algorithm"
+    pattern-either:
+      - pattern: md5(...)
+      - pattern: sha1(...)
+
+  # ---------- A02:2021 — insecure randomness for secrets ----------
+  - id: laravel-insecure-random
+    languages: [php]
+    severity: WARNING
+    message: >
+      rand()/mt_rand()/uniqid() tidak aman secara kriptografis untuk token/OTP.
+      Gunakan Str::random() atau random_bytes()/random_int().
+    metadata:
+      owasp: "A02:2021 Cryptographic Failures"
+      cwe: "CWE-338: Weak PRNG"
+    pattern-either:
+      - pattern: mt_rand(...)
+      - pattern: rand(...)
+      - pattern: uniqid(...)
+
+  # ---------- A05:2021 Security Misconfiguration — debug leftovers ----------
+  - id: laravel-debug-leftover
+    languages: [php]
+    severity: WARNING
+    message: >
+      Fungsi debug (dd/dump/var_dump/ray) tertinggal di kode. Bisa membocorkan
+      data sensitif & menghentikan eksekusi. Hapus sebelum produksi.
+    metadata:
+      owasp: "A05:2021 Security Misconfiguration"
+      cwe: "CWE-489: Active Debug Code"
+    pattern-either:
+      - pattern: dd(...)
+      - pattern: dump(...)
+      - pattern: var_dump(...)
+      - pattern: ray(...)
+      - pattern: print_r($X, false)
+
+  # ---------- A09:2021 — hardcoded secrets ----------
+  - id: laravel-hardcoded-secret
+    languages: [php]
+    severity: ERROR
+    message: >
+      Kemungkinan kredensial/kunci ter-hardcode. Pindahkan ke .env dan baca
+      lewat config(), jangan commit rahasia ke repo.
+    metadata:
+      owasp: "A07:2021 Identification and Authentication Failures"
+      cwe: "CWE-798: Use of Hard-coded Credentials"
+    patterns:
+      - pattern-regex: '(?i)(api[_-]?key|secret|password|passwd|token|private[_-]?key)\s*=\s*[''"][A-Za-z0-9/+_\-]{16,}[''"]'
+      - pattern-not-regex: '(?i)(env|config|getenv)\('
+
+  # ---------- A10:2021 SSRF / A01 Open Redirect ----------
+  - id: laravel-open-redirect
+    languages: [php]
+    severity: WARNING
+    message: >
+      Open Redirect: redirect() memakai URL langsung dari input user. Batasi ke
+      path internal / whitelist host.
+    metadata:
+      owasp: "A01:2021 Broken Access Control"
+      cwe: "CWE-601: Open Redirect"
+    pattern-either:
+      - pattern: redirect($request->input(...))
+      - pattern: redirect()->away($request->...)
+      - pattern: redirect(request(...))
+
+  # ---------- A03 — Local/Remote File Inclusion ----------
+  - id: laravel-file-inclusion
+    languages: [php]
+    severity: ERROR
+    message: >
+      include/require dengan variabel → LFI/RFI. Gunakan path tetap / whitelist.
+    metadata:
+      owasp: "A03:2021 Injection"
+      cwe: "CWE-98: File Inclusion"
+    patterns:
+      - pattern-either:
+          - pattern: include($X)
+          - pattern: include_once($X)
+          - pattern: require($X)
+          - pattern: require_once($X)
+      - metavariable-pattern:
+          metavariable: $X
+          patterns:
+            - pattern-not: '"..."'
+            - pattern-not: __DIR__ . "..."
+            - pattern-not: base_path(...)
+            - pattern-not: app_path(...)
+            - pattern-not: storage_path(...)
+            - pattern-not: resource_path(...)
+            - pattern-not: config_path(...)
+
+  # ---------- A03 — Unrestricted file upload ----------
+  - id: laravel-unvalidated-file-store
+    languages: [php]
+    severity: INFO
+    message: >
+      Upload file disimpan — pastikan divalidasi (mimes/max) & tidak disimpan di
+      docroot publik dengan nama asli. Cek ada aturan validasi mimes/extensions.
+    metadata:
+      owasp: "A04:2021 Insecure Design"
+      cwe: "CWE-434: Unrestricted Upload of File"
+    pattern-either:
+      - pattern: $request->file(...)->store(...)
+      - pattern: $request->file(...)->move(...)
+      - pattern: $request->file(...)->storeAs(...)

@@ -1,0 +1,33 @@
+# ============================================================
+# PHPStan + Larastan — SAST (Static Application Security Testing)
+# Analisis kode statis: deteksi bug, type error, dead code,
+# dan pola berisiko TANPA menjalankan aplikasi.
+#
+# Jalankan:  composer sast        (atau)  vendor/bin/phpstan analyse
+# ============================================================
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    # Level 0-9 (makin tinggi makin ketat). 5 = seimbang untuk audit.
+    level: 5
+
+    paths:
+        - app
+        - routes
+        - config
+        - database
+
+    # File/pola yang tidak perlu dianalisis
+    excludePaths:
+        - vendor/*
+        - storage/*
+        - bootstrap/cache/*
+
+    # Laравel banyak sihir runtime — abaikan noise yang bukan isu keamanan
+    ignoreErrors:
+        - '#Unsafe usage of new static#'
+        - identifier: missingType.generics
+
+    # Jangan gagal hanya karena baseline lama
+    reportUnmatchedIgnoredErrors: false
