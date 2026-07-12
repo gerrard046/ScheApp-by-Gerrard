@@ -312,6 +312,11 @@ class ScheduleController extends Controller
 
         if ($schedule->user_id === $user->id) {
             if ($request->hasFile('proof_image')) {
+                // Keamanan (CWE-434): batasi tipe & ukuran file bukti agar tidak
+                // bisa mengunggah .php/.svg/.html (RCE / Stored XSS).
+                $request->validate([
+                    'proof_image' => 'image|mimes:jpg,jpeg,png,webp|max:4096',
+                ]);
                 $path = $request->file('proof_image')->store('proofs', 'public');
                 $schedule->proof_image = $path;
             }

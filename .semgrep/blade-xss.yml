@@ -1,0 +1,38 @@
+# ============================================================
+# Semgrep — deteksi XSS pada template Blade (.blade.php)
+# Blade otomatis escape {{ }}. Bahaya muncul saat memakai {!! !!}
+# (unescaped) pada data yang berasal dari user.
+#
+# Rule berbasis regex generik agar bisa memindai file .blade.php.
+# ============================================================
+rules:
+  - id: blade-unescaped-output
+    languages: [generic]
+    severity: WARNING
+    paths:
+      include:
+        - "*.blade.php"
+    message: >
+      Output Blade TIDAK di-escape ({!! !!}). Jika isinya berasal dari input user
+      (nama aktivitas, catatan, dsb.), ini celah Stored XSS. Gunakan {{ }} yang
+      otomatis escape, atau bersihkan dengan e()/Purifier bila HTML memang perlu.
+    metadata:
+      owasp: "A03:2021 Injection (XSS)"
+      cwe: "CWE-79: Cross-site Scripting"
+    pattern-regex: '\{!!.*!!\}'
+
+  - id: blade-dynamic-data-in-js-context
+    languages: [generic]
+    severity: WARNING
+    paths:
+      include:
+        - "*.blade.php"
+    message: >
+      Data dinamis Blade ({{ }}) dirender langsung ke dalam handler inline JS
+      (onclick/onerror/…). Kalau nilainya berasal dari input user, tanda kutip
+      bisa di-break-out → DOM XSS. Gunakan Js::from() atau data-* attribute +
+      addEventListener, bukan menyisipkan {{ }} ke dalam string JavaScript.
+    metadata:
+      owasp: "A03:2021 Injection (XSS)"
+      cwe: "CWE-79: Cross-site Scripting"
+    pattern-regex: '(?i)\bon(click|error|load|mouseover|focus|change|submit)\s*=\s*["''][^"'']*\{\{'

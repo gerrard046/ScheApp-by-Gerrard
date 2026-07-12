@@ -101,11 +101,7 @@ class ScheduleTest extends TestCase
             'activity_name' => 'Jadwal Orang Lain',
         ]);
 
-        $start = now()->startOfWeek()->toIso8601String();
-        $end   = now()->endOfWeek()->toIso8601String();
-
-        $response = $this->actingAs($user)
-            ->getJson("/calendar/events?start={$start}&end={$end}");
+        $response = $this->actingAs($user)->getJson('/calendar/events');
 
         $response->assertOk();
         $titles = collect($response->json())->pluck('title');
@@ -118,13 +114,14 @@ class ScheduleTest extends TestCase
         $user = User::factory()->create();
 
         $response = $this->actingAs($user)->postJson('/calendar/events', [
-            'title'          => 'Meeting Pagi',
-            'start_datetime' => now()->addDay()->toIso8601String(),
-            'end_datetime'   => now()->addDay()->addHour()->toIso8601String(),
-            'is_all_day'     => false,
+            'activity_name' => 'Meeting Pagi',
+            'event_date'    => now()->addDay()->format('Y-m-d'),
+            'start_hour'    => 9,
+            'end_hour'      => 10,
+            'priority'      => 'med',
         ]);
 
-        $response->assertCreated();
+        $response->assertOk()->assertJson(['success' => true]);
         $this->assertDatabaseHas('schedules', [
             'user_id'       => $user->id,
             'activity_name' => 'Meeting Pagi',
@@ -137,9 +134,12 @@ class ScheduleTest extends TestCase
         $attacker = User::factory()->create();
         $schedule = Schedule::factory()->create(['user_id' => $owner->id]);
 
-        $response = $this->actingAs($attacker)->patchJson("/calendar/events/{$schedule->id}", [
-            'start_datetime' => now()->toIso8601String(),
-            'end_datetime'   => now()->addHour()->toIso8601String(),
+        $response = $this->actingAs($attacker)->putJson("/calendar/events/{$schedule->id}", [
+            'activity_name' => 'Coba Bajak',
+            'event_date'    => now()->format('Y-m-d'),
+            'start_hour'    => 9,
+            'end_hour'      => 10,
+            'priority'      => 'high',
         ]);
 
         $response->assertForbidden();

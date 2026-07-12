@@ -1,0 +1,42 @@
+# ============================================================
+# Render Blueprint — deploy ScheApp sekali klik
+# Dashboard Render: New + -> Blueprint -> pilih repo ini.
+# Paket "free": tanpa kartu kredit; app tidur saat idle 15 menit
+# dan bangun otomatis saat diakses (30-60 detik).
+#
+# Database TIDAK dibuat di sini (Postgres gratis Render kedaluwarsa
+# 30 hari). Pakai Neon (neon.tech) yang gratis permanen, lalu isi
+# DB_URL saat Render memintanya. Panduan lengkap: DEPLOYMENT.md
+# ============================================================
+services:
+  - type: web
+    name: scheapp
+    runtime: docker
+    plan: free
+    branch: claude/loving-keller-tkzdf
+    autoDeploy: true
+    healthCheckPath: /up
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: LOG_CHANNEL
+        value: stderr
+      # Diminta saat setup — jalankan `php artisan key:generate --show`
+      # di laptop lalu tempel hasilnya (format: base64:xxxx...)
+      - key: APP_KEY
+        sync: false
+      - key: DB_CONNECTION
+        value: pgsql
+      # Diminta saat setup — tempel connection string dari Neon
+      # (format: postgresql://user:pass@host/db?sslmode=require)
+      - key: DB_URL
+        sync: false
+      # Filesystem hosting bersifat sementara -> session/cache di database
+      - key: SESSION_DRIVER
+        value: database
+      - key: CACHE_STORE
+        value: database
+      - key: QUEUE_CONNECTION
+        value: sync

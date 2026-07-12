@@ -14,6 +14,7 @@
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
+        "larastan/larastan": "^3.0",
         "laravel/pail": "^1.2.2",
         "laravel/pint": "^1.24",
         "laravel/sail": "^1.41",
@@ -49,6 +50,23 @@
         "test": [
             "@php artisan config:clear --ansi",
             "@php artisan test"
+        ],
+        "sast": [
+            "@php vendor/bin/phpstan analyse --no-progress --memory-limit=1G"
+        ],
+        "sast:semgrep": [
+            "semgrep --config .semgrep/ --disable-version-check --metrics=off app resources routes"
+        ],
+        "sast:deps": [
+            "@composer audit --no-interaction"
+        ],
+        "sast:all": [
+            "@composer sast",
+            "@composer sast:semgrep",
+            "@composer sast:deps"
+        ],
+        "dast": [
+            "bash security/dast/pentest.sh"
         ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
