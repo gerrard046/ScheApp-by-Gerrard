@@ -311,12 +311,9 @@ class ScheduleController extends Controller
         }
 
         if ($schedule->user_id === $user->id) {
+            // [LAB — SENGAJA RENTAN] validasi mime/ukuran sengaja dilepas.
+            // Lihat security/LAB_NOTES.md — VULN-02 (CWE-434 Unrestricted Upload).
             if ($request->hasFile('proof_image')) {
-                // Keamanan (CWE-434): batasi tipe & ukuran file bukti agar tidak
-                // bisa mengunggah .php/.svg/.html (RCE / Stored XSS).
-                $request->validate([
-                    'proof_image' => 'image|mimes:jpg,jpeg,png,webp|max:4096',
-                ]);
                 $path = $request->file('proof_image')->store('proofs', 'public');
                 $schedule->proof_image = $path;
             }
@@ -760,5 +757,46 @@ class ScheduleController extends Controller
     public function markNotificationsAsRead() {
         auth()->user()->unreadNotifications->markAsRead();
         return redirect()->back()->with('success', 'Semua notifikasi ditandai dibaca.');
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // [LAB — SENGAJA RENTAN] Fitur di bawah ini dibuat khusus untuk demo
+    // SAST/DAST/eksploitasi manual pada branch security-lab/vulnerable-target.
+    // JANGAN merge ke branch production. Detail tiap vuln: security/LAB_NOTES.md
+    // ════════════════════════════════════════════════════════════════════════
+
+    /**
+     * VULN-03 (CWE-89 SQL Injection): input pencarian disambung langsung
+     * ke query mentah, tanpa parameter binding.
+     */
+    public function search(Request $request)
+    {
+        $q = $request->input('q', '');
+
+        $results = DB::select("SELECT id, activity_name, category, date, time FROM schedules WHERE activity_name LIKE '%" . $q . "%'");
+
+        return view('schedules.search-results', [
+            'q'       => $q,
+            'results' => $results,
+        ]);
+    }
+
+    /**
+     * VULN-04 (CWE-639 IDOR): tidak ada pengecekan kepemilikan (user_id) —
+     * siapa pun yang login bisa lihat detail jadwal milik user lain hanya
+     * dengan menebak/mengganti ID di URL.
+     */
+    public function quickView($id)
+    {
+        $schedule = Schedule::findOrFail($id);
+
+        return response()->json([
+            'id'            => $schedule->id,
+            'activity_name' => $schedule->activity_name,
+            'notes'         => $schedule->notes,
+            'user_id'       => $schedule->user_id,
+            'user_name'     => $schedule->user_name,
+            'proof_image'   => $schedule->proof_image,
+        ]);
     }
 }

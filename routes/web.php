@@ -19,11 +19,12 @@ use App\Http\Controllers\WalletController;
 use App\Http\Middleware\IsAdmin;
 
 // Rute Authentication
-// OWASP A07 — throttle mencegah brute force login/registrasi (max 6/menit per IP).
+// [LAB — SENGAJA RENTAN] throttle sengaja dilepas untuk demo brute force.
+// Lihat security/LAB_NOTES.md — VULN-01.
 Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login')->middleware('guest');
-Route::post('/login', [AuthController::class, 'login'])->middleware(['guest', 'throttle:6,1']);
+Route::post('/login', [AuthController::class, 'login'])->middleware('guest');
 Route::get('/register', [AuthController::class, 'showRegisterForm'])->name('register')->middleware('guest');
-Route::post('/register', [AuthController::class, 'register'])->middleware(['guest', 'throttle:6,1']);
+Route::post('/register', [AuthController::class, 'register'])->middleware('guest');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
 
 // Semua rute schedule butuh login (middleware auth)
@@ -61,7 +62,11 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/schedules/{id}/toggle', [ScheduleController::class, 'toggleComplete']);
     Route::delete('/schedules/{id}', [ScheduleController::class, 'destroy']);
     Route::get('/schedules/suggest', [ScheduleController::class, 'suggestTime']);
-    
+
+    // [LAB — SENGAJA RENTAN] lihat security/LAB_NOTES.md (VULN-03/04/05)
+    Route::get('/schedules/search', [ScheduleController::class, 'search']);
+    Route::get('/schedules/{id}/quick-view', [ScheduleController::class, 'quickView']);
+
     // Sub-Task Routes (Users can manage their own)
     Route::post('/schedules/{schedule}/sub-tasks', [\App\Http\Controllers\SubTaskController::class, 'store']);
     Route::post('/sub-tasks/{id}/toggle', [\App\Http\Controllers\SubTaskController::class, 'toggle']);
