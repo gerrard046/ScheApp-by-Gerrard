@@ -19,12 +19,11 @@ use App\Http\Controllers\WalletController;
 use App\Http\Middleware\IsAdmin;
 
 // Rute Authentication
-// [LAB — SENGAJA RENTAN] throttle sengaja dilepas untuk demo brute force.
-// Lihat security/LAB_NOTES.md — VULN-01.
+// PATCHED — VULN-01 (lihat security/LAB_NOTES.md): throttle mencegah brute force.
 Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login')->middleware('guest');
-Route::post('/login', [AuthController::class, 'login'])->middleware('guest');
+Route::post('/login', [AuthController::class, 'login'])->middleware(['guest', 'throttle:6,1']);
 Route::get('/register', [AuthController::class, 'showRegisterForm'])->name('register')->middleware('guest');
-Route::post('/register', [AuthController::class, 'register'])->middleware('guest');
+Route::post('/register', [AuthController::class, 'register'])->middleware(['guest', 'throttle:6,1']);
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
 
 // Semua rute schedule butuh login (middleware auth)

@@ -1,8 +1,4 @@
-{{--
-    [LAB — SENGAJA RENTAN] VULN-05 (CWE-79 Reflected XSS)
-    Query pencarian di-render pakai {!! !!} (unescaped) alih-alih {{ }}.
-    Lihat security/LAB_NOTES.md.
---}}
+{{-- PATCHED — VULN-05 (CWE-79 Reflected XSS, lihat security/LAB_NOTES.md): {{ }} escape otomatis --}}
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -10,7 +6,7 @@
     <title>Hasil Pencarian — ScheApp</title>
 </head>
 <body style="font-family: sans-serif; padding: 24px;">
-    <h2>Hasil pencarian untuk: {!! $q !!}</h2>
+    <h2>Hasil pencarian untuk: {{ $q }}</h2>
 
     <table border="1" cellpadding="8" cellspacing="0">
         <thead>

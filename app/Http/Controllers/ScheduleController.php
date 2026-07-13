@@ -311,9 +311,11 @@ class ScheduleController extends Controller
         }
 
         if ($schedule->user_id === $user->id) {
-            // [LAB — SENGAJA RENTAN] validasi mime/ukuran sengaja dilepas.
-            // Lihat security/LAB_NOTES.md — VULN-02 (CWE-434 Unrestricted Upload).
+            // PATCHED — VULN-02 (CWE-434 Unrestricted Upload, lihat security/LAB_NOTES.md)
             if ($request->hasFile('proof_image')) {
+                $request->validate([
+                    'proof_image' => 'image|mimes:jpg,jpeg,png,webp|max:4096',
+                ]);
                 $path = $request->file('proof_image')->store('proofs', 'public');
                 $schedule->proof_image = $path;
             }
@@ -760,20 +762,23 @@ class ScheduleController extends Controller
     }
 
     // ════════════════════════════════════════════════════════════════════════
-    // [LAB — SENGAJA RENTAN] Fitur di bawah ini dibuat khusus untuk demo
-    // SAST/DAST/eksploitasi manual pada branch security-lab/vulnerable-target.
-    // JANGAN merge ke branch production. Detail tiap vuln: security/LAB_NOTES.md
+    // Fitur pencarian & quick-view jadwal — lihat security/LAB_NOTES.md untuk
+    // riwayat VULN-03/04/05 yang pernah sengaja ditanam di branch lab & sudah
+    // di-patch di sini (parameter binding, cek kepemilikan, escape output).
     // ════════════════════════════════════════════════════════════════════════
 
     /**
-     * VULN-03 (CWE-89 SQL Injection): input pencarian disambung langsung
-     * ke query mentah, tanpa parameter binding.
+     * PATCHED — VULN-03 (CWE-89 SQL Injection): sebelumnya query mentah
+     * disambung langsung dengan input user. Sekarang pakai query builder
+     * (parameter binding otomatis).
      */
     public function search(Request $request)
     {
         $q = $request->input('q', '');
 
-        $results = DB::select("SELECT id, activity_name, category, date, time FROM schedules WHERE activity_name LIKE '%" . $q . "%'");
+        $results = Schedule::where('activity_name', 'like', '%' . $q . '%')
+            ->select('id', 'activity_name', 'category', 'date', 'time')
+            ->get();
 
         return view('schedules.search-results', [
             'q'       => $q,
@@ -782,13 +787,15 @@ class ScheduleController extends Controller
     }
 
     /**
-     * VULN-04 (CWE-639 IDOR): tidak ada pengecekan kepemilikan (user_id) —
-     * siapa pun yang login bisa lihat detail jadwal milik user lain hanya
-     * dengan menebak/mengganti ID di URL.
+     * PATCHED — VULN-04 (CWE-639 IDOR): tambah pengecekan kepemilikan
+     * (pemilik jadwal atau admin), sama seperti destroy()/toggleComplete().
      */
     public function quickView($id)
     {
         $schedule = Schedule::findOrFail($id);
+        $user = auth()->user();
+
+        abort_if($schedule->user_id !== $user->id && $user->role !== 'admin', 403);
 
         return response()->json([
             'id'            => $schedule->id,
